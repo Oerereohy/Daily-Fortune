@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今日运势 · 入口</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+    min-height: 100vh; display: flex; align-items: center; justify-content: center;
+    background: #F7F5F0; color: #2C2A29; padding: 24px;
+  }
+  .box { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 16px; }
+  h1 {
+    font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+    font-size: 22px; font-weight: 700; letter-spacing: 3px; text-align: center;
+    color: #2C2A29; margin-bottom: 8px;
+  }
+  a {
+    display: block; padding: 20px 18px; background: #fff;
+    border: 1px solid #E6E2DA; border-radius: 18px;
+    text-decoration: none; color: #2C2A29;
+    box-shadow: 0 10px 28px rgba(44, 42, 41, 0.06);
+    transition: transform .15s ease, box-shadow .15s ease;
+  }
+  a:active { transform: scale(0.98); }
+  .name { font-size: 17px; font-weight: 600; margin-bottom: 4px; }
+  .desc { font-size: 12px; color: #8a8580; }
+</style>
+</head>
+<body>
+<div class="box">
+  <h1>今日运势</h1>
+  <a href="./fortune-once.html">
+    <div class="name">单次重抽版</div>
+    <div class="desc">环境定档，每天只允许重抽一次</div>
+  </a>
+  <a href="./fortune-unlimited.html">
+    <div class="name">无限重抽版</div>
+    <div class="desc">环境定初始档，可反复抽到满意</div>
+  </a>
+</div>
+</body>
+</html>

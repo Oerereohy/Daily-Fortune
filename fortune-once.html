@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今日运势</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: #F7F5F0;
+    color: #2C2A29;
+  }
+  .wrap { width: 100%; max-width: 420px; }
+  .top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 14px;
+    padding: 0 4px;
+  }
+  .title {
+    font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    color: #2C2A29;
+  }
+  .date { font-size: 12px; color: #7A7571; letter-spacing: 0.5px; }
+  .card {
+    background: #fff;
+    border: 1px solid #E6E2DA;
+    border-radius: 24px;
+    padding: 30px 28px 24px;
+    box-shadow: 0 12px 36px rgba(44, 42, 41, 0.06);
+    position: relative;
+    overflow: hidden;
+  }
+  .card::before {
+    content: "";
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #4F6D61, #B89768, #A65D57);
+    opacity: 0.75;
+  }
+  .env {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 12px;
+    color: #8a8580;
+    margin-bottom: 8px;
+  }
+  .env-right { color: #5f5a55; font-weight: 500; }
+  .env-sub {
+    font-size: 11px;
+    color: #B0AAA2;
+    margin-bottom: 18px;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .main-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 6px;
+  }
+  .grade {
+    font-family: "Songti SC", "STSong", "SimSun", Georgia, serif;
+    font-size: 54px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    line-height: 1.05;
+  }
+  .grade.上上签 { color: #B8472A; }
+  .grade.大吉   { color: #C85A32; }
+  .grade.中吉   { color: #C28B3E; }
+  .grade.小吉   { color: #8B9A5B; }
+  .grade.平顺   { color: #4F6D61; }
+  .grade.宜守   { color: #4A6B8A; }
+  .grade.宜缓   { color: #6E7D6A; }
+  .grade.宜静   { color: #6B5E8A; }
+  .grade.蓄力   { color: #7A6A58; }
+
+  .score-box { text-align: right; flex-shrink: 0; }
+  .score-num {
+    font-family: "Songti SC", "STSong", Georgia, serif;
+    font-size: 34px; font-weight: 700; color: #2C2A29; line-height: 1;
+  }
+  .score-denom { font-size: 11px; color: #A9A39C; margin-left: 2px; }
+  .score-label { font-size: 11px; color: #A9A39C; margin-top: 4px; letter-spacing: 1px; }
+  .bar-wrap {
+    height: 5px; background: #F1EEE8; border-radius: 99px;
+    overflow: hidden; margin: 14px 0 20px;
+  }
+  .bar { height: 100%; border-radius: 99px; transition: width 0.6s cubic-bezier(0.22, 1, 0.36, 1); }
+  .msg {
+    font-size: 17px; line-height: 1.75; color: #33302D;
+    padding: 14px 16px; background: #FAF8F4;
+    border-left: 2px solid #4F6D61; border-radius: 0 10px 10px 0;
+    margin-bottom: 22px;
+  }
+  .footer {
+    display: flex; justify-content: space-between; align-items: center;
+    padding-top: 14px; border-top: 1px solid #F0EDE6;
+    font-size: 12px; color: #A9A39C;
+  }
+  .btn {
+    font-size: 12px; color: #4F6D61; background: none; border: none;
+    cursor: pointer; padding: 4px 0; font-weight: 500; font-family: inherit;
+  }
+  .btn:disabled { color: #CBC6BE; cursor: default; }
+  .hint { font-size: 11px; color: #B8B2AA; text-align: center; margin-top: 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="title">今日运势</div>
+    <div class="date" id="dateTop"></div>
+  </div>
+  <div id="app"><div class="card"><div class="hint">加载中…</div></div></div>
+  <div class="hint">同一天结果固定 · 仅本地存储</div>
+</div>
+
+<script>
+const LAT = 23.13, LON = 113.26;
+
+const ORDER = ["上上签", "大吉", "中吉", "小吉", "平顺", "宜守", "宜缓", "宜静", "蓄力"];
+const SCORE_RANGES = {
+  "上上签": [93, 99], "大吉": [86, 92], "中吉": [78, 85], "小吉": [70, 77],
+  "平顺": [62, 69], "宜守": [53, 61], "宜缓": [44, 52], "宜静": [35, 43], "蓄力": [26, 34]
+};
+const BAR_COLOR = {
+  "上上签": "#B8472A", "大吉": "#C85A32", "中吉": "#C28B3E", "小吉": "#8B9A5B",
+  "平顺": "#4F6D61", "宜守": "#4A6B8A", "宜缓": "#6E7D6A", "宜静": "#6B5E8A", "蓄力": "#7A6A58"
+};
+const MSGS = {
+  "上上签": ["今天适合把最重要的事直接摆上桌，别绕弯子。", "你等的那个消息，今天可能比预期来得早。", "今天主动争取的东西，大概率能落到你手里。"],
+  "大吉":   ["今天容易遇到意外的好消息，别推掉邀约。", "你之前埋的伏笔今天可能有人接。", "今天开口要东西，成功率比平时高。"],
+  "中吉":   ["今天适合推进一件拖了一阵的事，阻力比想象小。", "主动约人聊一次，可能拿到关键信息。", "今天做的选择，后面看大概率是对的。"],
+  "小吉":   ["今天有小顺，把节奏稳住就能接住。", "适合处理一件拖了很久但不太难的事。", "今天别贪多，做成一件事就够。"],
+  "平顺":   ["今天按部就班就好，不用特意折腾。", "顺着现有节奏走，别主动加戏。", "今天适合把日常事务收个尾。"],
+  "宜守":   ["今天少做决定，多观察。", "把手里的事收尾，别开新坑。", "有人找你聊事，先听完再说。"],
+  "宜缓":   ["今天别赶，慢一点反而顺。", "遇到催促，先问自己急不急。", "把节奏降半档，留点余量。"],
+  "宜静":   ["今天适合独处，不适合社交。", "把手机放远一点，做一件慢的事。", "情绪上来时先停十分钟。"],
+  "蓄力":   ["今天不出声比出声好，攒着。", "适合整理桌面和脑子，不适合推进。", "今天遇到阻力就绕开，不必硬碰。"]
+};
+
+function safeGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+function safeSet(k,v){ try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
+
+function weatherName(code) {
+  if (code === 0) return "晴";
+  if (code === 1 || code === 2) return "少云";
+  if (code === 3) return "阴";
+  if (code === 45 || code === 48) return "雾";
+  if (code >= 51 && code <= 57) return "毛毛雨";
+  if (code >= 61 && code <= 67) return "雨";
+  if (code >= 71 && code <= 77) return "雪";
+  if (code >= 80 && code <= 82) return "阵雨";
+  if (code === 85 || code === 86) return "阵雪";
+  if (code >= 95) return "雷雨";
+  return "多云";
+}
+function getMoonPhase(date) {
+  const knownNewMoon = Date.UTC(2000, 0, 6, 18, 14);
+  const synodic = 29.530588853 * 86400000;
+  const diff = date.getTime() - knownNewMoon;
+  let p = (diff % synodic) / synodic;
+  if (p < 0) p += 1;
+  return p;
+}
+function moonInfo(date) {
+  const p = getMoonPhase(date);
+  if (p < 0.03 || p > 0.97) return { name: "新月", tag: "new" };
+  if (p < 0.22) return { name: "峨眉月", tag: "waxing" };
+  if (p < 0.28) return { name: "上弦月", tag: "first" };
+  if (p < 0.47) return { name: "盈凸月", tag: "waxing" };
+  if (p < 0.53) return { name: "满月", tag: "full" };
+  if (p < 0.72) return { name: "亏凸月", tag: "waning" };
+  if (p < 0.78) return { name: "下弦月", tag: "last" };
+  return { name: "残月", tag: "waning" };
+}
+
+function mapLevel(env) {
+  let idx = 4;
+  const { temp, code, moonTag, pressure, aqi, kp } = env;
+
+  if (temp !== null && temp !== undefined) {
+    const bad = (code >= 51 && code <= 67) || (code >= 71 && code <= 77) || (code >= 80 && code <= 82) || code >= 95;
+    if (bad) idx += 3;
+    else if (temp > 34 || temp < 0) idx += 2;
+    else if (temp > 31 || temp < 5) idx += 1;
+    else if (temp >= 20 && temp <= 26) idx -= 2;
+    else if (temp >= 16 && temp <= 28) idx -= 1;
+  }
+  if (moonTag === "full") idx -= 1;
+  if (moonTag === "new") idx += 1;
+
+  if (pressure !== null && pressure !== undefined) {
+    if (pressure < 995) idx += 2;
+    else if (pressure < 1005) idx += 1;
+    else if (pressure > 1028) idx -= 1;
+  }
+  if (aqi !== null && aqi !== undefined) {
+    if (aqi > 200) idx += 3;
+    else if (aqi > 150) idx += 2;
+    else if (aqi > 100) idx += 1;
+    else if (aqi <= 50) idx -= 1;
+  }
+  if (kp !== null && kp !== undefined) {
+    if (kp >= 6) idx += 3;
+    else if (kp >= 5) idx += 2;
+    else if (kp >= 4) idx += 1;
+  }
+
+  idx = Math.max(0, Math.min(8, idx));
+  return ORDER[idx];
+}
+
+function scoreForLevel(level, key) {
+  const [lo, hi] = SCORE_RANGES[level] || [50, 60];
+  let h = 0;
+  for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0;
+  return lo + (h % (hi - lo + 1));
+}
+function todayKey() {
+  const d = new Date();
+  return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+function seedFrom(str) {
+  let h = 0;
+  for (let i = 0; i < str.length; i++) h = (h * 31 + str.charCodeAt(i)) >>> 0;
+  return h;
+}
+function pickMsg(level, seedStr, exclude) {
+  const list = MSGS[level];
+  if (list.length <= 1) return list[0];
+  let idx = seedFrom(seedStr) % list.length;
+  if (exclude && list[idx] === exclude) idx = (idx + 1) % list.length;
+  return list[idx];
+}
+function saveDaily(key, obj) { safeSet("luck_" + key, JSON.stringify(obj)); }
+
+function fetchWithTimeout(url, ms) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error("timeout")), ms);
+    fetch(url).then(res => { clearTimeout(timer); resolve(res); }).catch(err => { clearTimeout(timer); reject(err); });
+  });
+}
+
+let behaviorSeed = "";
+function initBehaviorSeed() {
+  const key = "luck_behavior_" + todayKey();
+  const cached = safeGet(key);
+  if (cached) { behaviorSeed = cached; return; }
+  const handler = (e) => {
+    const s = `${Math.abs(e.clientX) % 10}${Math.abs(e.clientY) % 10}`;
+    behaviorSeed = s;
+    safeSet(key, s);
+    document.removeEventListener("mousemove", handler);
+  };
+  document.addEventListener("mousemove", handler);
+}
+
+async function fetchAllEnv() {
+  const env = { temp: null, code: null, pressure: null, aqi: null, kp: null };
+  const tasks = [];
+
+  tasks.push((async () => {
+    try {
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&current=temperature_2m,weather_code,surface_pressure&timezone=auto`;
+      const res = await fetchWithTimeout(url, 3000);
+      const data = await res.json();
+      env.temp = data.current.temperature_2m;
+      env.code = data.current.weather_code;
+      env.pressure = data.current.surface_pressure;
+    } catch (e) {}
+  })());
+
+  tasks.push((async () => {
+    try {
+      const url = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${LAT}&longitude=${LON}&current=us_aqi&timezone=auto`;
+      const res = await fetchWithTimeout(url, 3000);
+      const data = await res.json();
+      env.aqi = data.current.us_aqi;
+    } catch (e) {}
+  })());
+
+  tasks.push((async () => {
+    try {
+      const url = "https://services.swpc.noaa.gov/products/noaa-planetary-k-index.json";
+      const res = await fetchWithTimeout(url, 3000);
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 1) {
+        const last = data[data.length - 1];
+        const kp = parseFloat(last[1]);
+        if (!isNaN(kp)) env.kp = kp;
+      }
+    } catch (e) {}
+  })());
+
+  await Promise.all(tasks);
+  return env;
+}
+
+async function run() {
+  const app = document.getElementById("app");
+  const key = todayKey();
+  const d = new Date();
+  document.getElementById("dateTop").textContent = `${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+
+  initBehaviorSeed();
+
+  const cachedRaw = safeGet("luck_" + key);
+  if (cachedRaw) {
+    try {
+      const cached = JSON.parse(cachedRaw);
+      if (ORDER.includes(cached.level) && cached.score !== undefined) {
+        render(cached);
+        return;
+      }
+    } catch (e) {}
+  }
+
+  app.innerHTML = renderLocal();
+
+  const env = await fetchAllEnv();
+  const moon = moonInfo(new Date());
+  const level = mapLevel({ ...env, moonTag: moon.tag });
+  const score = scoreForLevel(level, key);
+  const msg = pickMsg(level, key, null);
+  const result = {
+    temp: env.temp, code: env.code, pressure: env.pressure,
+    aqi: env.aqi, kp: env.kp, moonName: moon.name,
+    level, score, msg, date: key, rerolled: false
+  };
+  saveDaily(key, result);
+  render(result);
+}
+
+function renderLocal() {
+  const key = todayKey();
+  const level = ORDER[seedFrom(key) % ORDER.length];
+  const score = scoreForLevel(level, key);
+  const msg = pickMsg(level, key + level, null);
+  return buildCard({
+    level, score, msg, moonName: moonInfo(new Date()).name,
+    temp: null, code: null, pressure: null, aqi: null, kp: null,
+    date: key, rerolled: false
+  });
+}
+function render(r) { document.getElementById("app").innerHTML = buildCard(r); }
+
+function buildCard(r) {
+  const color = BAR_COLOR[r.level] || "#4F6D61";
+  const btnText = r.rerolled ? "今日重抽已用完" : "重新抽取（仅限1次）";
+  const envRight = (r.temp !== null && r.temp !== undefined)
+    ? `${weatherName(r.code)} · ${r.temp}°C · ${r.moonName || ""}`
+    : `月相 ${r.moonName || ""}`;
+
+  const subParts = [];
+  if (r.aqi !== null && r.aqi !== undefined) subParts.push(`AQI ${Math.round(r.aqi)}`);
+  if (r.pressure !== null && r.pressure !== undefined) subParts.push(`气压 ${Math.round(r.pressure)}hPa`);
+  if (r.kp !== null && r.kp !== undefined) subParts.push(`地磁 Kp ${r.kp}`);
+  const subLine = subParts.length ? subParts.join(" · ") : "外部环境未取到";
+
+  const dateStr = (r.date || "").replace(/-/g, ".");
+
+  setTimeout(() => {
+    const btn = document.getElementById("rerollBtn");
+    if (btn && !r.rerolled) {
+      btn.onclick = () => {
+        const key = todayKey();
+        const curRaw = safeGet("luck_" + key);
+        let cur = curRaw ? JSON.parse(curRaw) : r;
+        if (cur.rerolled) return;
+
+        const tsTail = Date.now() % 1000;
+        const perturbSeed = seedFrom(key + "reroll" + behaviorSeed + tsTail);
+        const delta = (perturbSeed % 5) - 2; // -2 ~ +2 档
+        const baseIdx = ORDER.indexOf(cur.level);
+        const newIdx = Math.max(0, Math.min(8, baseIdx + delta));
+        const newLevel = ORDER[newIdx];
+
+        cur.level = newLevel;
+        cur.score = scoreForLevel(newLevel, key + tsTail);
+        cur.msg = pickMsg(newLevel, key + "reroll" + behaviorSeed + tsTail, cur.msg);
+        cur.rerolled = true;
+        saveDaily(key, cur);
+        render(cur);
+      };
+    }
+  }, 0);
+
+  return `<div class="card">
+    <div class="env">
+      <span>${dateStr}</span>
+      <span class="env-right">${envRight}</span>
+    </div>
+    <div class="env-sub">
+      <span>${subLine}</span>
+      <span>行为种子 ${behaviorSeed || "—"}</span>
+    </div>
+    <div class="main-row">
+      <div class="grade ${r.level}">${r.level}</div>
+      <div class="score-box">
+        <div><span class="score-num">${r.score}</span><span class="score-denom">/100</span></div>
+        <div class="score-label">今日运势分</div>
+      </div>
+    </div>
+    <div class="bar-wrap"><div class="bar" style="width:${r.score}%; background:${color};"></div></div>
+    <div class="msg">${r.msg}</div>
+    <div class="footer">
+      <span>同一天刷新不变</span>
+      <button class="btn" id="rerollBtn" ${r.rerolled ? "disabled" : ""}>${btnText}</button>
+    </div>
+  </div>`;
+}
+
+run();
+</script>
+</body>
+</html>
